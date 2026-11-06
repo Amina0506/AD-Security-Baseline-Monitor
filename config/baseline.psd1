@@ -20,4 +20,15 @@
     UitzonderingenWachtwoordVerlooptNooit = @(
         @{ Account = 'ben'; Reden = 'Service account voor back-up, wachtwoord wordt handmatig beheerd' }
     )
+
+    # Check 5: verwacht domeinwachtwoordbeleid
+    DomeinWachtwoordBeleid = @{
+        MinPasswordLength           = 14
+        ComplexityEnabled           = $true
+        PasswordHistoryCount        = 24
+        MaxPasswordAgeDagen         = 42
+        MinPasswordAgeDagen         = 1
+        LockoutThreshold            = 10
+        ReversibleEncryptionEnabled = $false
+    }
 }
