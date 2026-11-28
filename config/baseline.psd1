@@ -11,8 +11,8 @@
     # Used by checks 2, 3, 4 and 6
     # The OU that holds the accounts of each account type
     AccountTypes = @{
-        Regular    = 'OU=Gebruikers,DC=amina,DC=local'
-        Privileged = 'OU=Beheerders,DC=amina,DC=local'
+        Regular    = 'OU=StandardUsers,DC=amina,DC=local'
+        Privileged = 'OU=Admins,DC=amina,DC=local'
         Service    = 'OU=ServiceAccounts,DC=amina,DC=local'
     }
 
