@@ -44,7 +44,7 @@ function New-BaselineFinding {
         [ValidateNotNullOrEmpty()]
         [string]$Explanation,
 
-        # Evidence is optional, so it has no Mandatory attribute
+        # Evidence is optional, so there is no Mandatory attribute
         [string]$Evidence = ''
     )
 
