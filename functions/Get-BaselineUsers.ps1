@@ -24,9 +24,15 @@ function Get-BaselineUsers {
         'PasswordNeverExpires', 'PasswordLastSet'
     )
 
-    foreach ($type in $AccountTypes.Keys) {
-        # Read-only, only Get-ADUser
-        Get-ADUser -Filter * -SearchBase $AccountTypes[$type] -Properties $properties |
-            Select-Object *, @{ Name = 'AccountType'; Expression = { $type } }
+        foreach ($type in $AccountTypes.Keys) {
+        try {
+            # Read-only: only Get-ADUser, nothing is changed in AD
+            Get-ADUser -Filter * -SearchBase $AccountTypes[$type] -Properties $properties -ErrorAction Stop |
+                Select-Object *, @{ Name = 'AccountType'; Expression = { $type } }
+        }
+        catch {
+            Write-BaselineLog -Level Error -TestName 'ScanUsers' -Message "Could not read $type users from $($AccountTypes[$type]): $($_.Exception.Message)"
+            throw "Could not read $type users from $($AccountTypes[$type]): $($_.Exception.Message)"
+        }
     }
 }
