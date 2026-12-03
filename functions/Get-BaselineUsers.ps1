@@ -22,7 +22,8 @@ function Get-BaselineUsers {
     # Get-ADUser does not return these by default
     $properties = @(
         'PasswordNeverExpires', 'PasswordLastSet', 'LastLogonDate',
-        'lastLogonTimestamp', 'whenCreated'
+        'lastLogonTimestamp', 'whenCreated',
+        'PasswordNotRequired', 'DoesNotRequirePreAuth'
     )
 
         foreach ($type in $AccountTypes.Keys) {
