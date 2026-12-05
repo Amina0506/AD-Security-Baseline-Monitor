@@ -23,7 +23,8 @@ function Get-BaselineUsers {
     $properties = @(
         'PasswordNeverExpires', 'PasswordLastSet', 'LastLogonDate',
         'lastLogonTimestamp', 'whenCreated',
-        'PasswordNotRequired', 'DoesNotRequirePreAuth'
+        'PasswordNotRequired', 'DoesNotRequirePreAuth',
+        'ServicePrincipalNames'
     )
 
         foreach ($type in $AccountTypes.Keys) {
