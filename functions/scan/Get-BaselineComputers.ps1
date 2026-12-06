@@ -14,7 +14,7 @@ function Get-BaselineComputers {
     # Extra properties the checks need
     # Get-ADComputer does not return these by default
     $properties = @(
-        'LastLogonDate', 'PasswordLastSet'
+        'LastLogonDate', 'PasswordLastSet', 'whenCreated'
     )
 
         try {
