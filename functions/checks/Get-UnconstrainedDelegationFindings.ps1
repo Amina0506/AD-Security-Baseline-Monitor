@@ -31,13 +31,25 @@ function Get-UnconstrainedDelegationFindings {
         [string]$BaseRisk
     )
 
-    # Domain controllers have unconstrained delegation by default, so accounts in the exception list are skipped.
-    # Everything else with this setting is a finding.
-    $notAllowed = $Accounts | Where-Object { $_.Name -notin $Exceptions }
+    # Domain controllers have unconstrained delegation by default, so accounts in the
+    # exception list are skipped. Everything else with this setting is a finding.
+    foreach ($account in $Accounts) {
 
-    foreach ($account in $notAllowed) {
+        # Users are shown by logon name, computers by name (their logon name ends with a $)
+        if ($account.ObjectType -eq 'user') {
+            $accountName = $account.SamAccountName
+        }
+        else {
+            $accountName = $account.Name
+        }
+
+        # Skip the documented exceptions, for example domain controllers
+        if ($accountName -in $Exceptions) {
+            continue
+        }
+
         New-BaselineFinding -CheckName 'UnconstrainedDelegation' `
-            -Account $account.Name `
+            -Account $accountName `
             -Setting 'Unconstrained delegation' `
             -Risk $BaseRisk `
             -Explanation 'This account can impersonate any user that connects to it. If it is taken over, so is everyone who used it.' `
