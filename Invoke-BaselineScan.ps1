@@ -1,4 +1,3 @@
-#Requires -Modules ActiveDirectory
 <#
 .SYNOPSIS
 Runs all checks against the baseline and collects the findings.
@@ -15,6 +14,8 @@ Return the findings as objects.
 .EXAMPLE
 $findings = .\Invoke-BaselineScan.ps1 -PassThru
 #>
+
+#Requires -Modules ActiveDirectory
 
 [CmdletBinding()]
 param(
