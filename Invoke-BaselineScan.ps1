@@ -1,0 +1,87 @@
+#Requires -Modules ActiveDirectory
+<#
+.SYNOPSIS
+Runs all checks against the baseline and collects the findings.
+.DESCRIPTION
+Loads the functions, reads the baseline, reads the current state from Active Directory
+(read-only), runs every check and shows a summary. By default only the summary is shown.
+With -PassThru the list of findings is also returned, so another script can use it.
+.PARAMETER ConfigPath
+Path to the baseline .psd1 file. Defaults to config\baseline.psd1 in this repo.
+.PARAMETER PassThru
+Return the findings as objects.
+.EXAMPLE
+.\Invoke-BaselineScan.ps1
+.EXAMPLE
+$findings = .\Invoke-BaselineScan.ps1 -PassThru
+#>
+
+[CmdletBinding()]
+param(
+    [ValidateNotNullOrEmpty()]
+    [string]$ConfigPath = (Join-Path $PSScriptRoot 'config\baseline.psd1'),
+
+    [switch]$PassThru
+)
+
+# Load every function (the general ones, the scans and the checks)
+Get-ChildItem -Path (Join-Path $PSScriptRoot 'functions') -Recurse -Filter *.ps1 | ForEach-Object { . $_.FullName }
+
+try {
+    # Stop early if AD can't be reached
+    if (-not (Test-BaselineAdConnection)) {
+        throw 'Active Directory is not reachable.'
+    }
+
+    $baseline = Import-BaselineConfig -Path $ConfigPath
+    Write-BaselineLog -Level Info -TestName 'Scan' -Message 'Scan started'
+
+    # Scans: read the state of AD once, the checks share the results
+    $users       = Get-BaselineUsers -AccountTypes $baseline.AccountTypes
+    $computers   = Get-BaselineComputers
+    $ous         = Get-BaselineOrganizationalUnits
+    $guest       = Get-BaselineGuestAccount
+    $disabled    = Get-BaselineDisabledUsers
+    $delegation  = Get-BaselineDelegationAccounts
+    $policies    = Get-BaselineFineGrainedPolicies
+    $domainPolicy = Get-ADDefaultDomainPasswordPolicy
+
+    # Risk: read the risk levels from the baseline
+    $base = $baseline.RiskLevels.BaseLevel
+
+    # Checks: everything they return ends up in one list
+    $findings = @(
+        Get-CriticalGroupFindings -CriticalGroups $baseline.CriticalGroups -Risk $base.CriticalGroups
+        Get-DisabledInCriticalGroupFindings -DisabledUsers $disabled -CriticalGroups $baseline.CriticalGroups -BaseRisk $base.DisabledInCriticalGroup
+        Get-FineGrainedPolicyFindings -Policies $policies -Expected $baseline.FineGrainedPasswordPolicies -BaseRisk $base.PasswordPolicy
+        Get-GuestAccountFindings -Guest $guest -BaseRisk $base.GuestAccount
+        Get-InactiveAccountFindings -Users $users -InactivityDays $baseline.InactivityDays -BaseRisk $base.InactiveAccounts
+        Get-InactiveComputerFindings -Computers $computers -ComputerAccounts $baseline.ComputerAccounts -BaseRisk $base.ComputerAccounts
+        Get-PasswordNeverExpiresFindings -Users $users -Exceptions $baseline.PasswordNeverExpiresExceptions -PasswordAgeDays $baseline.PasswordAgeDays -BaseRisk $base.PasswordNeverExpires
+        Get-PasswordPolicyFindings -Policy $domainPolicy -PolicyName 'Domain' -Expected $baseline.DomainPasswordPolicy -BaseRisk $base.PasswordPolicy
+        Get-SpnAccountFindings -Users $users -PasswordAgeDays $baseline.PasswordAgeDays -BaseRisk $base.SpnAccounts
+        Get-UnconstrainedDelegationFindings -Accounts $delegation -Exceptions $baseline.UnconstrainedDelegationExceptions -BaseRisk $base.UnconstrainedDelegation
+        Get-UnprotectedOuFindings -OrganizationalUnits $ous -BaseRisk $base.OuProtection
+        Get-UnsafeSettingFindings -Users $users -UnsafeSettings $baseline.UnsafeSettings -BaseRisk $base.UnsafeSettings
+    )
+
+    Write-BaselineLog -Level Info -TestName 'Scan' -Message "Scan finished with $($findings.Count) findings"
+}
+catch {
+    Write-BaselineLog -Level Error -TestName 'Scan' -Message "Scan failed: $($_.Exception.Message)"
+    throw
+}
+
+# Summary on screen
+Write-Host "Scan finished: $($findings.Count) findings." -ForegroundColor DarkCyan
+
+# Make risk appear from High to Low
+$order = @{ High = 0; Medium = 1; Low = 2 }
+
+$findings | Group-Object Risk | Sort-Object { $order[$_.Name] } | ForEach-Object {
+    Write-Host ("  {0}: {1}" -f $_.Name, $_.Count)
+}
+
+if ($PassThru) {
+    $findings
+}
