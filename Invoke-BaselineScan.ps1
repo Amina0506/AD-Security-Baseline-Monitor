@@ -3,16 +3,11 @@
 Runs all checks against the baseline and collects the findings.
 .DESCRIPTION
 Loads the functions, reads the baseline, reads the current state from Active Directory
-(read-only), runs every check and shows a summary. By default only the summary is shown.
-With -PassThru the list of findings is also returned, so another script can use it.
+(read-only), runs every check and shows a summary.
 .PARAMETER ConfigPath
 Path to the baseline .psd1 file. Defaults to config\baseline.psd1 in this repo.
-.PARAMETER PassThru
-Return the findings as objects.
 .EXAMPLE
 .\Invoke-BaselineScan.ps1
-.EXAMPLE
-$findings = .\Invoke-BaselineScan.ps1 -PassThru
 #>
 
 #Requires -Modules ActiveDirectory
@@ -20,9 +15,7 @@ $findings = .\Invoke-BaselineScan.ps1 -PassThru
 [CmdletBinding()]
 param(
     [ValidateNotNullOrEmpty()]
-    [string]$ConfigPath = (Join-Path $PSScriptRoot 'config\baseline.psd1'),
-
-    [switch]$PassThru
+    [string]$ConfigPath = (Join-Path $PSScriptRoot 'config\baseline.psd1')
 )
 
 # Load every function (the general ones, the scans and the checks)
@@ -83,6 +76,6 @@ $findings | Group-Object Risk | Sort-Object { $order[$_.Name] } | ForEach-Object
     Write-Host ("  {0}: {1}" -f $_.Name, $_.Count)
 }
 
-if ($PassThru) {
-    $findings
-}
+# HTML report in the output folder
+$reportPath = Export-BaselineReport -Findings $findings
+Write-Host "Report: $reportPath" -ForegroundColor DarkCyan
