@@ -76,6 +76,10 @@ $findings | Group-Object Risk | Sort-Object { $order[$_.Name] } | ForEach-Object
     Write-Host ("  {0}: {1}" -f $_.Name, $_.Count)
 }
 
+# Drift: compare with the previous scan first, then save this scan
+Compare-BaselineFindings -Findings $findings
+$null = Save-BaselineFindings -Findings $findings
+
 # HTML report in the output folder
 $reportPath = Export-BaselineReport -Findings $findings
 Write-Host "Report: $reportPath" -ForegroundColor DarkCyan
