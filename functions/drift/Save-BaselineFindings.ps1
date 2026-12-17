@@ -31,7 +31,9 @@ function Save-BaselineFindings {
             New-Item -ItemType Directory -Path $folder -ErrorAction Stop | Out-Null
         }
 
-        # Save the findings as a JSON list (@() keeps it a list, also with one finding or none)
+        # Turn the findings into JSON text and write it to the file. @() makes sure the file always
+        # contains a list, also with one finding or none, so the comparison can always read it.
+        ConvertTo-Json -InputObject @($Findings) -Depth 3 | Set-Content -Path $Path -Encoding utf8 -ErrorAction Stop
         Write-BaselineLog -Level Info -TestName 'Drift' -Message "Saved $(@($Findings).Count) findings to $Path"
     }
     catch {
