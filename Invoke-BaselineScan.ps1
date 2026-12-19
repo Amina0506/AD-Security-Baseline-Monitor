@@ -59,6 +59,9 @@ try {
         Get-UnsafeSettingFindings -Users $users -UnsafeSettings $baseline.UnsafeSettings -BaseRisk $base.UnsafeSettings
     )
 
+    # Raise the risk of accounts that appear in more than one check
+    $findings = @(Update-FindingRisk -Findings $findings -EscalationPerExtraFinding $baseline.RiskLevels.EscalationPerExtraFinding)
+
     Write-BaselineLog -Level Info -TestName 'Scan' -Message "Scan finished with $($findings.Count) findings"
 }
 catch {
