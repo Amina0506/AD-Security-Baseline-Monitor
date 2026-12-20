@@ -6,8 +6,16 @@ Loads the functions, reads the baseline, reads the current state from Active Dir
 (read-only), runs every check and shows a summary.
 .PARAMETER ConfigPath
 Path to the baseline .psd1 file. Defaults to config\baseline.psd1 in this repo.
+.PARAMETER Repair
+Repairs the simple findings automatically after the scan (asks for confirmation).
+.PARAMETER WhatIf
+Together with -Repair: shows what would be repaired, but changes nothing.
 .EXAMPLE
 .\Invoke-BaselineScan.ps1
+.EXAMPLE
+.\Invoke-BaselineScan.ps1 -Repair -WhatIf
+.EXAMPLE
+.\Invoke-BaselineScan.ps1 -Repair
 #>
 
 #Requires -Modules ActiveDirectory
@@ -15,7 +23,11 @@ Path to the baseline .psd1 file. Defaults to config\baseline.psd1 in this repo.
 [CmdletBinding()]
 param(
     [ValidateNotNullOrEmpty()]
-    [string]$ConfigPath = (Join-Path $PSScriptRoot 'config\baseline.psd1')
+    [string]$ConfigPath = (Join-Path $PSScriptRoot 'config\baseline.psd1'),
+
+    [switch]$Repair,
+
+    [switch]$WhatIf
 )
 
 # Load every function (the general ones, the scans and the checks)
@@ -70,6 +82,7 @@ catch {
 }
 
 # Summary on screen
+Write-Host ''
 Write-Host "Scan finished: $($findings.Count) findings." -ForegroundColor DarkCyan
 
 # Make risk appear from High to Low
@@ -80,9 +93,21 @@ $findings | Group-Object Risk | Sort-Object { $order[$_.Name] } | ForEach-Object
 }
 
 # Drift: compare with the previous scan first, then save this scan
+Write-Host ''
 Compare-BaselineFindings -Findings $findings
 $null = Save-BaselineFindings -Findings $findings
 
 # HTML report in the output folder
 $reportPath = Export-BaselineReport -Findings $findings
 Write-Host "Report: $reportPath" -ForegroundColor DarkCyan
+
+# Repair mode: only when asked with -Repair; -WhatIf shows the changes without making them
+if ($Repair) {
+    Write-Host ''
+    Repair-BaselineFinding -Findings $findings -WhatIf:$WhatIf
+}
+elseif ($WhatIf) {
+    Write-Warning '-WhatIf has no effect without -Repair.'
+}
+
+Write-Host ''
