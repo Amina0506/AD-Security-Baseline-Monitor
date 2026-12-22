@@ -17,7 +17,7 @@ function Get-BaselineComputers {
         'LastLogonDate', 'PasswordLastSet', 'whenCreated'
     )
 
-        try {
+    try {
         Get-ADComputer -Filter * -Properties $properties -ErrorAction Stop
     }
     catch {

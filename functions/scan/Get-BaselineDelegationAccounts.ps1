@@ -19,7 +19,8 @@ function Get-BaselineDelegationAccounts {
 
         Get-ADComputer -Filter 'TrustedForDelegation -eq $true' -Properties TrustedForDelegation -ErrorAction Stop |
         Select-Object *, @{ Name = 'ObjectType'; Expression = { 'computer' } }
-    }catch {
+    }
+    catch {
         Write-BaselineLog -Level Error -TestName 'ScanDelegation' -Message "Could not read delegation settings: $($_.Exception.Message)"
         throw "Could not read delegation settings: $($_.Exception.Message)"
     }

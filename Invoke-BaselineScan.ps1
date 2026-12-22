@@ -83,7 +83,13 @@ catch {
 
 # Summary on screen
 Write-Host ''
-Write-Host "Scan finished: $($findings.Count) findings." -ForegroundColor DarkCyan
+$noun = if ($findings.Count -eq 1) {
+    'finding'
+}
+else {
+    'findings'
+}
+Write-Host "Scan finished: $($findings.Count) $noun." -ForegroundColor DarkCyan
 
 # Make risk appear from High to Low
 $order = @{ High = 0; Medium = 1; Low = 2 }

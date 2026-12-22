@@ -52,7 +52,7 @@ function Write-BaselineLog {
         }
 
         # Add one line at the end of the file; old lines stay
-                Add-Content -Path $Path -Value ($entry | ConvertTo-Json -Compress) -Encoding utf8 -ErrorAction Stop
+        Add-Content -Path $Path -Value ($entry | ConvertTo-Json -Compress) -Encoding utf8 -ErrorAction Stop
     }
     catch {
         # A logging problem must not stop the scan

@@ -15,7 +15,8 @@ function Get-BaselineDisabledUsers {
 
     try {
         Get-ADUser -Filter 'Enabled -eq $false' -Properties MemberOf -ErrorAction Stop
-    }catch {
+    }
+    catch {
         Write-BaselineLog -Level Error -TestName 'ScanDisabledUsers' -Message "Could not read disabled users: $($_.Exception.Message)"
         throw "Could not read disabled users: $($_.Exception.Message)"
     }

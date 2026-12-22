@@ -27,11 +27,11 @@ function Get-BaselineUsers {
         'ServicePrincipalNames'
     )
 
-        foreach ($type in $AccountTypes.Keys) {
+    foreach ($type in $AccountTypes.Keys) {
         try {
             # Read-only: only Get-ADUser, nothing is changed in AD
             Get-ADUser -Filter * -SearchBase $AccountTypes[$type] -Properties $properties -ErrorAction Stop |
-                Select-Object *, @{ Name = 'AccountType'; Expression = { $type } }
+            Select-Object *, @{ Name = 'AccountType'; Expression = { $type } }
         }
         catch {
             Write-BaselineLog -Level Error -TestName 'ScanUsers' -Message "Could not read $type users from $($AccountTypes[$type]): $($_.Exception.Message)"

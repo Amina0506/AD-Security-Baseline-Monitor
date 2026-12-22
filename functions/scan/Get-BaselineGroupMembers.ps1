@@ -23,9 +23,9 @@ function Get-BaselineGroupMembers {
     foreach ($group in $GroupOfNames) {
         # Without -Recursive because a group inside this group is returned as a member itself
         Get-ADGroupMember -Identity $group |
-            Select-Object @{ Name = 'Group'; Expression = { $group } },
-                          SamAccountName,
-                          @{ Name = 'MemberType'; Expression = { $_.objectClass } }
+        Select-Object @{ Name = 'Group'; Expression = { $group } },
+        SamAccountName,
+        @{ Name = 'MemberType'; Expression = { $_.objectClass } }
     }
 }
 
