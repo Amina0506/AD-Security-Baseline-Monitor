@@ -99,4 +99,24 @@
             UnconstrainedDelegation = 'High'
         }
     }
+
+    # Who may run which checks (access control), each role is linked to an AD security group
+    AccessControl = @{
+        Admin    = @{
+            Group  = 'BaselineMonitor-Admins'
+            Checks = 'All'
+            Repair = $true
+        }
+        Helpdesk = @{
+            Group  = 'BaselineMonitor-Helpdesk'
+            Checks = @(
+                'InactiveAccounts',
+                'ComputerAccounts',
+                'PasswordNeverExpires',
+                'OuProtection',
+                'GuestAccount'
+            )
+            Repair = $false
+        }
+    }
 }

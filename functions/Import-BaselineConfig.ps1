@@ -25,7 +25,8 @@ function Import-BaselineConfig {
         'CriticalGroups', 'AccountTypes', 'PasswordNeverExpiresExceptions',
         'PasswordAgeDays', 'InactivityDays', 'UnsafeSettings',
         'DomainPasswordPolicy', 'FineGrainedPasswordPolicies',
-        'ComputerAccounts', 'UnconstrainedDelegationExceptions', 'RiskLevels'
+        'ComputerAccounts', 'UnconstrainedDelegationExceptions', 'RiskLevels',
+        'AccessControl'
     )
 
     # Stop early with a clear message if the file does not exist

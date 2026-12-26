@@ -42,13 +42,14 @@ Describe 'Import-BaselineConfig' {
     ComputerAccounts = @{}
     UnconstrainedDelegationExceptions = @()
     RiskLevels = @{}
+    AccessControl = @{}
 }
 '@
 
         $result = Import-BaselineConfig -Path $path
 
         $result | Should -BeOfType [hashtable]
-        $result.Keys.Count | Should -Be 11
+        $result.Keys.Count | Should -Be 12
     }
 
     It 'reads the real baseline.psd1 of the project' {
