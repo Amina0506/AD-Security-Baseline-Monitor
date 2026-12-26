@@ -54,7 +54,7 @@ function Get-FineGrainedPolicyFindings {
 
         # Does the policy apply to the right groups?
         $expectedGroups = @($wanted.AppliesTo) # What's expected in the baseline
-        $actualGroups = @($policy.Subjects) # What's found in AD
+        $actualGroups = @($policy.Subjects | Where-Object { $_ }) # What's found in AD (empty values dropped)
 
         # A group the baseline expects, but the policy does not apply to
         foreach ($group in $expectedGroups) {
