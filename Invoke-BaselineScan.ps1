@@ -40,6 +40,21 @@ try {
     }
 
     $baseline = Import-BaselineConfig -Path $ConfigPath
+
+    # Access control: who is running the script and what may this user do?
+    $access = Get-BaselineRole -AccessControl $baseline.AccessControl
+    if (-not $access.Roles) {
+        Write-BaselineLog -Level Warning -TestName 'AccessControl' -Message "Access denied for $($access.UserName): not a member of any role group"
+        throw "Access denied: $($access.UserName) is not a member of any role group."
+    }
+
+    if ($Repair -and -not $access.Repair) {
+        Write-BaselineLog -Level Warning -TestName 'AccessControl' -Message "Repair denied for $($access.UserName) (role: $($access.Roles -join ', '))"
+        throw "Repair is not allowed for the role: $($access.Roles -join ', ')."
+    }
+
+    Write-BaselineLog -Level Info -TestName 'AccessControl' -Message "Access granted to $($access.UserName) as $($access.Roles -join ', ')"
+
     Write-BaselineLog -Level Info -TestName 'Scan' -Message 'Scan started'
 
     # Scans: read the state of AD once, the checks share the results
@@ -55,20 +70,20 @@ try {
     # Risk: read the risk levels from the baseline
     $base = $baseline.RiskLevels.BaseLevel
 
-    # Checks: everything they return ends up in one list
+    # Checks: only the ones this role may run; everything they return ends up in one list
     $findings = @(
-        Get-CriticalGroupFindings -CriticalGroups $baseline.CriticalGroups -Risk $base.CriticalGroups
-        Get-DisabledInCriticalGroupFindings -DisabledUsers $disabled -CriticalGroups $baseline.CriticalGroups -BaseRisk $base.DisabledInCriticalGroup
-        Get-FineGrainedPolicyFindings -Policies $policies -Expected $baseline.FineGrainedPasswordPolicies -BaseRisk $base.PasswordPolicy
-        Get-GuestAccountFindings -Guest $guest -BaseRisk $base.GuestAccount
-        Get-InactiveAccountFindings -Users $users -InactivityDays $baseline.InactivityDays -BaseRisk $base.InactiveAccounts
-        Get-InactiveComputerFindings -Computers $computers -ComputerAccounts $baseline.ComputerAccounts -BaseRisk $base.ComputerAccounts
-        Get-PasswordNeverExpiresFindings -Users $users -Exceptions $baseline.PasswordNeverExpiresExceptions -PasswordAgeDays $baseline.PasswordAgeDays -BaseRisk $base.PasswordNeverExpires
-        Get-PasswordPolicyFindings -Policy $domainPolicy -PolicyName 'Domain' -Expected $baseline.DomainPasswordPolicy -BaseRisk $base.PasswordPolicy
-        Get-SpnAccountFindings -Users $users -PasswordAgeDays $baseline.PasswordAgeDays -BaseRisk $base.SpnAccounts
-        Get-UnconstrainedDelegationFindings -Accounts $delegation -Exceptions $baseline.UnconstrainedDelegationExceptions -BaseRisk $base.UnconstrainedDelegation
-        Get-UnprotectedOuFindings -OrganizationalUnits $ous -BaseRisk $base.OuProtection
-        Get-UnsafeSettingFindings -Users $users -UnsafeSettings $baseline.UnsafeSettings -BaseRisk $base.UnsafeSettings
+        if (Test-BaselineCheckAllowed -Access $access -CheckName 'CriticalGroups') {            Get-CriticalGroupFindings -CriticalGroups $baseline.CriticalGroups -Risk $base.CriticalGroups }
+        if (Test-BaselineCheckAllowed -Access $access -CheckName 'DisabledInCriticalGroup') {   Get-DisabledInCriticalGroupFindings -DisabledUsers $disabled -CriticalGroups $baseline.CriticalGroups -BaseRisk $base.DisabledInCriticalGroup }
+        if (Test-BaselineCheckAllowed -Access $access -CheckName 'FineGrainedPolicy') {         Get-FineGrainedPolicyFindings -Policies $policies -Expected $baseline.FineGrainedPasswordPolicies -BaseRisk $base.PasswordPolicy }
+        if (Test-BaselineCheckAllowed -Access $access -CheckName 'GuestAccount') {              Get-GuestAccountFindings -Guest $guest -BaseRisk $base.GuestAccount }
+        if (Test-BaselineCheckAllowed -Access $access -CheckName 'InactiveAccounts') {          Get-InactiveAccountFindings -Users $users -InactivityDays $baseline.InactivityDays -BaseRisk $base.InactiveAccounts }
+        if (Test-BaselineCheckAllowed -Access $access -CheckName 'ComputerAccounts') {          Get-InactiveComputerFindings -Computers $computers -ComputerAccounts $baseline.ComputerAccounts -BaseRisk $base.ComputerAccounts }
+        if (Test-BaselineCheckAllowed -Access $access -CheckName 'PasswordNeverExpires') {      Get-PasswordNeverExpiresFindings -Users $users -Exceptions $baseline.PasswordNeverExpiresExceptions -PasswordAgeDays $baseline.PasswordAgeDays -BaseRisk $base.PasswordNeverExpires }
+        if (Test-BaselineCheckAllowed -Access $access -CheckName 'PasswordPolicy') {            Get-PasswordPolicyFindings -Policy $domainPolicy -PolicyName 'Domain' -Expected $baseline.DomainPasswordPolicy -BaseRisk $base.PasswordPolicy }
+        if (Test-BaselineCheckAllowed -Access $access -CheckName 'SpnAccounts') {               Get-SpnAccountFindings -Users $users -PasswordAgeDays $baseline.PasswordAgeDays -BaseRisk $base.SpnAccounts }
+        if (Test-BaselineCheckAllowed -Access $access -CheckName 'UnconstrainedDelegation') {   Get-UnconstrainedDelegationFindings -Accounts $delegation -Exceptions $baseline.UnconstrainedDelegationExceptions -BaseRisk $base.UnconstrainedDelegation }
+        if (Test-BaselineCheckAllowed -Access $access -CheckName 'OuProtection') {              Get-UnprotectedOuFindings -OrganizationalUnits $ous -BaseRisk $base.OuProtection }
+        if (Test-BaselineCheckAllowed -Access $access -CheckName 'UnsafeSettings') {            Get-UnsafeSettingFindings -Users $users -UnsafeSettings $baseline.UnsafeSettings -BaseRisk $base.UnsafeSettings }
     )
 
     # Raise the risk of accounts that appear in more than one check
@@ -98,10 +113,16 @@ $findings | Group-Object Risk | Sort-Object { $order[$_.Name] } | ForEach-Object
     Write-Host ("  {0}: {1}" -f $_.Name, $_.Count)
 }
 
-# Drift: compare with the previous scan first, then save this scan
+# Drift: compare with the previous scan first, then save this scan;
+# only for a scan with all checks, otherwise it would be compared with a partial scan
 Write-Host ''
-Compare-BaselineFindings -Findings $findings
-$null = Save-BaselineFindings -Findings $findings
+if ($access.Checks -contains 'All') {
+    Compare-BaselineFindings -Findings $findings
+    $null = Save-BaselineFindings -Findings $findings
+}
+else {
+    Write-Host 'Drift: skipped, this role does not run all checks.' -ForegroundColor DarkCyan
+}
 
 # HTML report in the output folder
 $reportPath = Export-BaselineReport -Findings $findings
