@@ -30,7 +30,7 @@ Describe 'Save-BaselineFindings' {
     It 'writes the findings as JSON that can be read back' {
         $null = Save-BaselineFindings -Findings $findings -Path $path
 
-        $saved = @(Get-Content -Path $path -Raw | ConvertFrom-Json)
+        $saved = Get-Content -Path $path -Raw | ConvertFrom-Json
 
         $saved.Count | Should -Be 2
         ($saved | Where-Object Account -eq 'pedro').CheckName | Should -Be 'UnsafeSettings'
@@ -46,7 +46,7 @@ Describe 'Save-BaselineFindings' {
     It 'writes an empty list when there are no findings' {
         $null = Save-BaselineFindings -Findings @() -Path $path
 
-        (Get-Content -Path $path -Raw).Trim() | Should -Be '[]'
+        ((Get-Content -Path $path -Raw) -replace '\s', '') | Should -Be '[]'
     }
 
     It 'creates the folder when it does not exist' {
