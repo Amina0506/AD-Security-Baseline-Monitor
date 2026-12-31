@@ -61,4 +61,25 @@ Describe 'Import-BaselineConfig' {
     It 'rejects an empty path' {
         { Import-BaselineConfig -Path '' } | Should -Throw
     }
+
+    It 'throws when only the AccessControl section is missing' {
+        $path = Join-Path $TestDrive 'noaccess.psd1'
+        Set-Content -Path $path -Value @'
+@{
+    CriticalGroups = @{}
+    AccountTypes = @{}
+    PasswordNeverExpiresExceptions = @()
+    PasswordAgeDays = @{}
+    InactivityDays = @{}
+    UnsafeSettings = @()
+    DomainPasswordPolicy = @{}
+    FineGrainedPasswordPolicies = @{}
+    ComputerAccounts = @{}
+    UnconstrainedDelegationExceptions = @()
+    RiskLevels = @{}
+}
+'@
+
+        { Import-BaselineConfig -Path $path } | Should -Throw -ExpectedMessage 'Config is missing sections: AccessControl'
+    }
 }
