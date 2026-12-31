@@ -8,9 +8,12 @@ AD Security Baseline Monitor is a PowerShell tool that checks an Active Director
 - [How it works](#how-it-works)
 - [Requirements](#requirements)
 - [Usage](#usage)
+- [Access control](#access-control)
 - [Project structure](#project-structure)
 - [Testing](#testing)
 - [Limitations](#limitations)
+- [Sources](#sources)
+- [Use of AI](#use-of-ai)
 
 ## The problem
 
@@ -48,10 +51,42 @@ Adapt `config\baseline.psd1` to your own domain (OU paths, exceptions) and run f
 | Parameter | Description |
 |---|---|
 | `-ConfigPath` | Path to the baseline `.psd1`. Default: `config\baseline.psd1`. |
-| `-Repair` | After the scan, repair the simple findings. Asks for confirmation for every change. |
+| `-Repair` | After the scan, repair the simple findings. Asks for confirmation for every change. Only allowed for a role that may repair (see [Access control](#access-control)). |
 | `-WhatIf` | With `-Repair`: show what would be repaired, but change nothing. |
 
 Repair mode changes real AD objects. Run it with `-WhatIf` first and take a snapshot before the first real run.
+
+## Access control
+
+The tool has two roles. The role of the person who runs the script is decided by membership of an AD security group. The groups and what each role may do are set in the `AccessControl` section of `config\baseline.psd1`.
+
+| Role | AD security group | Checks it may run | Repair mode (`-Repair`) |
+|---|---|---|---|
+| Admin | `BaselineMonitor-Admins` | All checks | Allowed |
+| Helpdesk | `BaselineMonitor-Helpdesk` | Inactive accounts, computer accounts, password never expires, OU protection, Guest account | Not allowed |
+
+**Setup (once, as a domain admin).** The two groups must exist in AD, and users must be added to them:
+
+```powershell
+New-ADGroup -Name 'BaselineMonitor-Admins' -GroupScope Global -GroupCategory Security
+New-ADGroup -Name 'BaselineMonitor-Helpdesk' -GroupScope Global -GroupCategory Security
+Add-ADGroupMember -Identity 'BaselineMonitor-Admins' -Members 'SomeAdmin'
+Add-ADGroupMember -Identity 'BaselineMonitor-Helpdesk' -Members 'SomeHelpdeskUser'
+```
+
+Being a Domain Admin is not enough: the role comes only from these two groups. If you want other group names, change them in the config.
+
+**What happens when the script starts:**
+
+- The tool reads the members of the role groups (including members of groups inside them) and works out the role of the current user.
+- A user who is in **no** role group gets "Access denied". The attempt is written to the log and the scan stops.
+- A user in **both** groups gets the rights of both roles added together.
+- A role that may not repair gets an error when it uses `-Repair`, and the scan stops. This is also logged.
+- A role that may run only some checks only runs those checks. The other checks are not executed, so their results (and the risk raised by them) never show up.
+- The drift comparison and the history are only used for a scan with all checks, so a scan of the helpdesk role never ends up as the "previous scan" of an admin.
+- If a role group cannot be read (for example because it does not exist), the tool logs an error and stops. It never gives rights when it cannot check them.
+
+The rights are part of the config, so a new role or another list of checks is a change in `baseline.psd1` and not in the code.
 
 ## Project structure
 
@@ -69,6 +104,10 @@ AD-Security-Baseline-Monitor/
 │   ├── Import-BaselineConfig.ps1     Reads the baseline and checks that all sections are present
 │   │
 │   ├── Test-BaselineAdConnection.ps1 Stops the scan early when AD cannot be reached
+│   │
+│   ├── Get-BaselineRole.ps1          Finds the role of the user from the AD group membership
+│   │
+│   ├── Test-BaselineCheckAllowed.ps1 Tells whether the role of the user may run a check
 │   │
 │   ├── New-BaselineFinding.ps1       Creates a finding: one deviation with six fields
 │   │                                 (CheckName, Account, Setting, Risk, Explanation, Evidence)
@@ -124,3 +163,25 @@ On top of the unit tests, the tool is run in a test environment with deliberatel
 - The tool is only as good as its baseline: a wrong or incomplete config gives wrong or incomplete findings.
 - The checks cover only part of what can go wrong in AD. Tools such as PingCastle and BloodHound are more extensive.
 - Nested groups are unpacked one level. Risk levels and thresholds are own choices.
+- The access control is part of the script itself. Anyone who can change the script or the config can get around it. It limits what the tool shows and does, but it does not replace permissions in AD.
+
+## Sources
+
+- Microsoft, Best Practices for Securing Active Directory. The selection of checks is based on the security guidance of Microsoft for Active Directory. https://learn.microsoft.com/windows-server/identity/ad-ds/plan/security-best-practices/best-practices-for-securing-active-directory
+- PingCastle, an audit tool for Active Directory. Compared with this tool in the design, and the base risk levels are partly inspired by its scoring. https://www.pingcastle.com
+- BloodHound, a tool that maps attack paths in Active Directory. Compared with this tool in the design. https://github.com/SpecterOps/BloodHound
+- Microsoft Learn and the documentation of PowerShell. https://learn.microsoft.com/powershell/
+
+The thresholds in the baseline (for example the days of inactivity) are my own choices and have no official source.
+
+## Use of AI
+
+For this project, an AI assistant (Claude) was used as a learning and troubleshooting tool during development. It was used for:
+
+* Project structure and architecture (for example separating the scan from the checks, and the baseline in a PSD1 file)
+* General debugging
+* Writing the Pester unit tests (drafted with AI, then run and corrected by me)
+* The access control (`Get-BaselineRole`, `Test-BaselineCheckAllowed` and the changes in the main script)
+* Documentation: this README and the texts of my project planning (drafted with AI, reviewed by me)
+
+All code was run and tested in a lab (a Windows Server domain controller in a VM) and with the Pester tests.
