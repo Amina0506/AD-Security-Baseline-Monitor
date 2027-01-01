@@ -124,6 +124,8 @@ else {
     Write-Host 'Drift: skipped, this role does not run all checks.' -ForegroundColor DarkCyan
 }
 
+Write-Host ''
+
 # HTML report in the output folder
 $reportPath = Export-BaselineReport -Findings $findings
 Write-Host "Report: $reportPath" -ForegroundColor DarkCyan

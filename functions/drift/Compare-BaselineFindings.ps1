@@ -58,5 +58,5 @@ function Compare-BaselineFindings {
     $resolved = @($previous | Where-Object { (& $key $_) -notin $currentKeys }).Count
     $unchanged = @($Findings | Where-Object { (& $key $_) -in $previousKeys }).Count
 
-    Write-Host ("Since the last scan: {0} new, {1} resolved, {2} unchanged." -f $new, $resolved, $unchanged) -ForegroundColor Cyan
+    Write-Host ("Since the last scan: {0} new, {1} resolved, {2} unchanged." -f $new, $resolved, $unchanged) -ForegroundColor DarkCyan
 }
