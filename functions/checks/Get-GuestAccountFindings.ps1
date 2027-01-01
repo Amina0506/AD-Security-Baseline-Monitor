@@ -26,12 +26,16 @@ function Get-GuestAccountFindings {
     )
 
     if ($Guest.Enabled) {
-        New-BaselineFinding -CheckName 'GuestAccount' `
-            -Account $Guest.SamAccountName `
-            -Setting 'Guest account is enabled' `
-            -Risk $BaseRisk `
-            -Explanation 'The Guest account allows access without a personal account. It should stay disabled.' `
-            -Evidence $Guest.DistinguishedName
+        $findingParams = @{
+            CheckName   = 'GuestAccount'
+            Account     = $Guest.SamAccountName
+            Setting     = 'Guest account is enabled'
+            Risk        = $BaseRisk
+            Explanation = 'The Guest account allows access without a personal account. It should stay disabled.'
+            Evidence    = $Guest.DistinguishedName
+        }
+
+            New-BaselineFinding @findingParams
     }
 
 }

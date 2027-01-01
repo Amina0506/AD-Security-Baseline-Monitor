@@ -40,12 +40,17 @@ function Get-FineGrainedPolicyFindings {
 
         # The policy does not exist in AD
         if (-not $policy) {
-            New-BaselineFinding -CheckName 'FineGrainedPolicy' `
-                -Account $name `
-                -Setting 'Policy missing' `
-                -Risk $BaseRisk `
-                -Explanation 'The baseline expects this policy, but AD does not have it. The accounts it was meant for fall back on a weaker policy.' `
-                -Evidence 'Expected in the baseline'
+            $findingParams = @{
+                CheckName   = 'FineGrainedPolicy'
+                Account     = $name
+                Setting     = 'Policy missing'
+                Risk        = $BaseRisk
+                Explanation = 'The baseline expects this policy, but AD does not have it. The accounts it was meant for fall back on a weaker policy.'
+                Evidence    = 'Expected in the baseline'
+            }
+
+            New-BaselineFinding @findingParams
+
             continue
         }
 
@@ -59,24 +64,32 @@ function Get-FineGrainedPolicyFindings {
         # A group the baseline expects, but the policy does not apply to
         foreach ($group in $expectedGroups) {
             if ($group -notin $actualGroups) {
-                New-BaselineFinding -CheckName 'FineGrainedPolicy' `
-                    -Account $name `
-                    -Setting "Does not apply to $group" `
-                    -Risk $BaseRisk `
-                    -Explanation "The baseline expects this policy to apply to $group, but it does not." `
-                    -Evidence "Applies to: $($actualGroups -join ', ')"
+                $findingParams = @{
+                    CheckName   = 'FineGrainedPolicy'
+                    Account     = $name
+                    Setting     = "Does not apply to $group"
+                    Risk        = $BaseRisk
+                    Explanation = "The baseline expects this policy to apply to $group, but it does not."
+                    Evidence    = "Applies to: $($actualGroups -join ', ')"
+                }
+
+                New-BaselineFinding @findingParams
             }
         }
 
         # A group the policy applies to, but the baseline does not expect
         foreach ($group in $actualGroups) {
             if ($group -notin $expectedGroups) {
-                New-BaselineFinding -CheckName 'FineGrainedPolicy' `
-                    -Account $name `
-                    -Setting "Also applies to $group" `
-                    -Risk $BaseRisk `
-                    -Explanation "This policy also applies to $group, which the baseline does not expect." `
-                    -Evidence "Expected: $($expectedGroups -join ', ')"
+
+                $findingParams = @{
+                    CheckName   = 'FineGrainedPolicy'
+                    Account     = $name
+                    Setting     = "Also applies to $group"
+                    Risk        = $BaseRisk
+                    Explanation = "This policy also applies to $group, which the baseline does not expect."
+                    Evidence    = "Expected: $($expectedGroups -join ', ')"
+                }
+                New-BaselineFinding @findingParams
             }
         }
     }
@@ -84,12 +97,16 @@ function Get-FineGrainedPolicyFindings {
     # Policies in AD that the baseline does not know
     foreach ($policy in $Policies) {
         if ($policy.Name -notin $Expected.Keys) {
-            New-BaselineFinding -CheckName 'FineGrainedPolicy' `
-                -Account $policy.Name `
-                -Setting 'Policy not in baseline' `
-                -Risk $BaseRisk `
-                -Explanation 'AD has a fine-grained policy that the baseline does not know about. It may be weaker than the baseline.' `
-                -Evidence "Applies to: $(@($policy.Subjects) -join ', ')"
+            $findingParams = @{
+                CheckName   = 'FineGrainedPolicy'
+                Account     = $policy.Name
+                Setting     = 'Policy not in baseline'
+                Risk        = $BaseRisk
+                Explanation = 'AD has a fine-grained policy that the baseline does not know about. It may be weaker than the baseline.'
+                Evidence    = "Applies to: $(@($policy.Subjects) -join ', ')"
+            }
+
+            New-BaselineFinding @findingParams
         }
     }
 }

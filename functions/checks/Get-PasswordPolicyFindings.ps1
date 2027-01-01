@@ -95,12 +95,16 @@ function Get-PasswordPolicyFindings {
         }
 
         if ($weaker) {
-            New-BaselineFinding -CheckName 'PasswordPolicy' `
-                -Account $PolicyName `
-                -Setting $name `
-                -Risk $BaseRisk `
-                -Explanation "The policy has $have, the baseline expects $want ($($rules[$name]))." `
-                -Evidence "Policy: $PolicyName"
+
+            $findingParams = @{
+                CheckName   = 'PasswordPolicy'
+                Account     = $PolicyName
+                Setting     = $name
+                Risk        = $BaseRisk
+                Explanation = "The policy has $have, the baseline expects $want ($($rules[$name]))."
+                Evidence    = "Policy: $PolicyName"
+            }
+            New-BaselineFinding @findingParams
         }
     }
 }

@@ -55,12 +55,15 @@ function Get-InactiveAccountFindings {
         }
 
         if ($days -gt $limit) {
-            New-BaselineFinding -CheckName 'InactiveAccounts' `
-                -Account $user.SamAccountName `
-                -Setting 'Enabled but inactive' `
-                -Risk $BaseRisk `
-                -Explanation $explanation `
-                -Evidence "Account type: $($user.AccountType)"
+            $findingParams = @{
+                CheckName   = 'InactiveAccounts'
+                Account     = $user.SamAccountName
+                Setting     = 'Enabled but inactive'
+                Risk        = $BaseRisk
+                Explanation = $explanation
+                Evidence    = "Account type: $($user.AccountType)"
+            }
+            New-BaselineFinding @findingParams
         }
     }
 }

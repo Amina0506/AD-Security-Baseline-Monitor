@@ -48,12 +48,15 @@ function Get-UnconstrainedDelegationFindings {
             continue
         }
 
-        New-BaselineFinding -CheckName 'UnconstrainedDelegation' `
-            -Account $accountName `
-            -Setting 'Unconstrained delegation' `
-            -Risk $BaseRisk `
-            -Explanation 'This account can impersonate any user that connects to it. If it is taken over, so is everyone who used it.' `
-            -Evidence "Type: $($account.ObjectType)"
+        $findingParams = @{
+            CheckName   = 'UnconstrainedDelegation'
+            Account     = $accountName
+            Setting     = 'Unconstrained delegation'
+            Risk        = $BaseRisk
+            Explanation = 'This account can impersonate any user that connects to it. If it is taken over, so is everyone who used it.'
+            Evidence    = "Type: $($account.ObjectType)"
+        }
+        New-BaselineFinding @findingParams
     }
 }
 

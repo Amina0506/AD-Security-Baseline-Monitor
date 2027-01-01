@@ -28,12 +28,16 @@ function Get-UnprotectedOuFindings {
     $unprotected = $OrganizationalUnits | Where-Object { -not $_.ProtectedFromAccidentalDeletion }
 
     foreach ($ou in $unprotected) {
-        New-BaselineFinding -CheckName 'OuProtection' `
-            -Account $ou.Name `
-            -Setting 'ProtectedFromAccidentalDeletion is off' `
-            -Risk $BaseRisk `
-            -Explanation 'This OU can be deleted by accident, and every object inside it goes with it.' `
-            -Evidence $ou.DistinguishedName
+        $findingParams = @{
+            CheckName   = 'OuProtection'
+            Account     = $ou.Name
+            Setting     = 'ProtectedFromAccidentalDeletion is off'
+            Risk        = $BaseRisk
+            Explanation = 'This OU can be deleted by accident, and every object inside it goes with it.'
+            Evidence    = $ou.DistinguishedName
+        }
+
+        New-BaselineFinding @findingParams
     }
 
 }

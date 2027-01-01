@@ -84,11 +84,14 @@ function Get-PasswordNeverExpiresFindings {
             $index = [Math]::Min($index + 1, 2)
         }
 
-        New-BaselineFinding -CheckName 'PasswordNeverExpires' `
-            -Account $user.SamAccountName `
-            -Setting 'PasswordNeverExpires' `
-            -Risk $levels[$index] `
-            -Explanation "The password never expires and is $ageDays days old." `
-            -Evidence "Account type: $($user.AccountType)"
+        $findingParams = @{
+            CheckName   = 'PasswordNeverExpires'
+            Account     = $user.SamAccountName
+            Setting     = 'PasswordNeverExpires'
+            Risk        = $levels[$index]
+            Explanation = "The password never expires and is $ageDays days old."
+            Evidence    = "Account type: $($user.AccountType)"
+        }
+        New-BaselineFinding @findingParams
     }
 }

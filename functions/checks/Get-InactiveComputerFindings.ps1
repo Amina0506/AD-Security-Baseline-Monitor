@@ -52,21 +52,28 @@ function Get-InactiveComputerFindings {
         }
 
         if ($logonDays -gt $ComputerAccounts.InactivityDays) {
-            New-BaselineFinding -CheckName 'ComputerAccounts' `
-                -Account $computer.Name `
-                -Setting 'Inactive computer' `
-                -Risk $BaseRisk `
-                -Explanation "No logon for $logonDays days (limit: $($ComputerAccounts.InactivityDays) days)." `
-                -Evidence 'Computer account'
+            $findingParams = @{
+                CheckName   = 'ComputerAccounts'
+                Account     = $computer.Name
+                Setting     = 'Inactive computer'
+                Risk        = $BaseRisk
+                Explanation = "No logon for $logonDays days (limit: $($ComputerAccounts.InactivityDays) days)."
+                Evidence    = 'Computer account'
+            }
+            New-BaselineFinding @findingParams
         }
 
         if ($passwordDays -gt $ComputerAccounts.PasswordAgeDays) {
-            New-BaselineFinding -CheckName 'ComputerAccounts' `
-                -Account $computer.Name `
-                -Setting 'Outdated computer password' `
-                -Risk $BaseRisk `
-                -Explanation "The computer password is $passwordDays days old (limit: $($ComputerAccounts.PasswordAgeDays) days). Computers normally change it every 30 days." `
-                -Evidence 'Computer account'
+            $findingParams = @{
+                CheckName   = 'ComputerAccounts'
+                Account     = $computer.Name
+                Setting     = 'Outdated computer password'
+                Risk        = $BaseRisk
+                Explanation = "The computer password is $passwordDays days old (limit: $($ComputerAccounts.PasswordAgeDays) days). Computers normally change it every 30 days."
+                Evidence    = 'Computer account'
+            }
+
+            New-BaselineFinding @findingParams
         }
     }
 }

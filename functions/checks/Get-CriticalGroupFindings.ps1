@@ -34,12 +34,15 @@ function Get-CriticalGroupFindings {
 
             # A user directly in the critical group
             if ($member.MemberType -eq 'user' -and $member.SamAccountName -notin $allowed) {
-                New-BaselineFinding -CheckName 'CriticalGroups' `
-                    -Account $member.SamAccountName `
-                    -Setting "Member of $groupName" `
-                    -Risk $Risk `
-                    -Explanation "This account is not on the allowed list of $groupName." `
-                    -Evidence "Direct member of $groupName"
+                $findingParams = @{
+                    CheckName   = 'CriticalGroups'
+                    Account     = $member.SamAccountName
+                    Setting     = "Member of $groupName"
+                    Risk        = $Risk
+                    Explanation = "This account is not on the allowed list of $groupName."
+                    Evidence    = "Direct member of $groupName"
+                }
+                New-BaselineFinding @findingParams
             }
 
             # A group inside the critical group: look at its members too
@@ -48,12 +51,15 @@ function Get-CriticalGroupFindings {
 
                 foreach ($nested in $nestedMembers) {
                     if ($nested.MemberType -eq 'user' -and $nested.SamAccountName -notin $allowed) {
-                        New-BaselineFinding -CheckName 'CriticalGroups' `
-                            -Account $nested.SamAccountName `
-                            -Setting "Member of $groupName" `
-                            -Risk $Risk `
-                            -Explanation "This account is not on the allowed list of $groupName." `
-                            -Evidence "Via: $groupName > $($member.SamAccountName)"
+                        $findingParams = @{
+                            CheckName   = 'CriticalGroups'
+                            Account     = $nested.SamAccountName
+                            Setting     = "Member of $groupName"
+                            Risk        = $Risk
+                            Explanation = "This account is not on the allowed list of $groupName."
+                            Evidence    = "Via: $groupName > $($member.SamAccountName)"
+                        }
+                        New-BaselineFinding @findingParams
                     }
                 }
             }

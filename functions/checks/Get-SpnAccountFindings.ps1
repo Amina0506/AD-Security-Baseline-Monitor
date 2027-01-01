@@ -77,11 +77,15 @@ function Get-SpnAccountFindings {
             $evidence = 'No extra risk factors'
         }
 
-        New-BaselineFinding -CheckName 'SpnAccounts' `
-            -Account $user.SamAccountName `
-            -Setting 'Has a Service Principal Name' `
-            -Risk $levels[$index] `
-            -Explanation "The account has an SPN ($($user.ServicePrincipalNames -join ', ')), so anyone in the domain can request a ticket for it and try to crack its password offline." `
-            -Evidence $evidence
+        $findingParams = @{
+            CheckName   = 'SpnAccounts'
+            Account     = $user.SamAccountName
+            Setting     = 'Has a Service Principal Name'
+            Risk        = $levels[$index]
+            Explanation = "The account has an SPN ($($user.ServicePrincipalNames -join ', ')), so anyone in the domain can request a ticket for it and try to crack its password offline."
+            Evidence    = $evidence
+        }
+
+        New-BaselineFinding @findingParams
     }
 }

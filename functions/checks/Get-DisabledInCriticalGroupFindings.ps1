@@ -38,12 +38,16 @@ function Get-DisabledInCriticalGroupFindings {
             $groupName = ($groupDn -split ',')[0] -replace '^CN=', ''
 
             if ($groupName -in $CriticalGroups.Keys) {
-                New-BaselineFinding -CheckName 'DisabledInCriticalGroup' `
-                    -Account $user.SamAccountName `
-                    -Setting "Disabled but member of $groupName" `
-                    -Risk $BaseRisk `
-                    -Explanation "The account is disabled but still a member of $groupName. If someone enables it again, it has those rights immediately." `
-                    -Evidence "Direct member of $groupName"
+                 $findingParams = @{
+                    CheckName   = 'DisabledInCriticalGroup'
+                    Account     = $user.SamAccountName
+                    Setting     = "Disabled but member of $groupName"
+                    Risk        = $BaseRisk
+                    Explanation = "The account is disabled but still a member of $groupName. If someone enables it again, it has those rights immediately."
+                    Evidence    = "Direct member of $groupName"
+                 }
+
+                    New-BaselineFinding @findingParams
             }
         }
     }

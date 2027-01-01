@@ -61,12 +61,16 @@ function Get-UnsafeSettingFindings {
                 $explanation = "The setting $setting is switched on, which the baseline does not allow."
             }
 
-            New-BaselineFinding -CheckName 'UnsafeSettings' `
-                -Account $user.SamAccountName `
-                -Setting $setting `
-                -Risk $levels[$index] `
-                -Explanation $explanation `
-                -Evidence "Account type: $($user.AccountType)"
+            $findingParams = @{
+                CheckName   = 'UnsafeSettings'
+                Account     = $user.SamAccountName
+                Setting     = $setting
+                Risk        = $levels[$index]
+                Explanation = $explanation
+                Evidence    = "Account type: $($user.AccountType)"
+            }
+
+            New-BaselineFinding @findingParams
         }
     }
 }
