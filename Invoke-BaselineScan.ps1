@@ -30,8 +30,8 @@ param(
     [switch]$WhatIf
 )
 
-# Load every function (the general ones, the scans and the checks)
-Get-ChildItem -Path (Join-Path $PSScriptRoot 'functions') -Recurse -Filter *.ps1 | ForEach-Object { . $_.FullName }
+# Load the module with every function (the general ones, the scans, the checks and the drift)
+Import-Module (Join-Path $PSScriptRoot 'ADSecurityBaseline.psd1') -Force
 
 try {
     # Stop early if AD can't be reached

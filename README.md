@@ -93,6 +93,10 @@ The rights are part of the config, so a new role or another list of checks is a 
 ```
 AD-Security-Baseline-Monitor/
 ├── Invoke-BaselineScan.ps1           Main script: scan, checks, report, drift and optional repair
+|
+├── ADSecurityBaseline.psm1           The module: loads all functions in functions/ and exports them
+|
+├── ADSecurityBaseline.psd1           The module manifest: name, version, dependencies and exported functions
 │
 ├── config/
 │   └── baseline.psd1                 The baseline, as PowerShell data. Holds the critical groups and
